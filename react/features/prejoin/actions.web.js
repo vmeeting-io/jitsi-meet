@@ -15,6 +15,7 @@ import { isVideoMutedByUser } from '../base/media/functions';
 import { updateSettings } from '../base/settings/actions';
 import { replaceLocalTrack, trackAdded } from '../base/tracks/actions';
 import {
+    applyDeferredStreamEffects,
     createLocalTracksF,
     getLocalAudioTrack,
     getLocalTracks,
@@ -28,6 +29,7 @@ import { NOTIFICATION_TIMEOUT_TYPE } from '../notifications/constants';
 import {
     PREJOIN_INITIALIZED,
     PREJOIN_JOINING_IN_PROGRESS,
+    RESET_PREJOIN_DEVICE_CONFIGURATION,
     SET_DEVICE_STATUS,
     SET_DIALOUT_COUNTRY,
     SET_DIALOUT_NUMBER,
@@ -41,7 +43,8 @@ import {
     getFullDialOutNumber,
     getDialOutConferenceUrl,
     getDialOutCountry,
-    isJoinByPhoneDialogVisible
+    isJoinByPhoneDialogVisible,
+    isPrejoinDevicesReady
 } from './functions';
 import logger from './logger';
 
@@ -203,8 +206,13 @@ export function initPrejoin(tracks: Object[], errors: Object) {
     return async function(dispatch: Function) {
         dispatch(setPrejoinDeviceErrors(errors));
         dispatch(prejoinInitialized());
+        dispatch(setJoiningInProgress(false));
 
         tracks.forEach(track => dispatch(trackAdded(track)));
+
+        applyDeferredStreamEffects(tracks, APP.store).catch(error => {
+            logger.error('Failed to apply deferred stream effects', error);
+        });
     };
 }
 
@@ -228,6 +236,10 @@ export function joinConference(options?: Object, ignoreJoiningInProgress = false
                 return;
             }
 
+            if (!isPrejoinDevicesReady(state)) {
+                return;
+            }
+
             dispatch(setJoiningInProgress(true));
         }
 
@@ -240,6 +252,13 @@ export function joinConference(options?: Object, ignoreJoiningInProgress = false
             // TODO keep this here till we move tracks and conference management from
             // conference.js to react.
             const state = getState();
+
+            if (!isPrejoinDevicesReady(state)) {
+                dispatch(setJoiningInProgress(false));
+
+                return;
+            }
+
             let localTracks = getLocalTracks(state['features/base/tracks']);
 
             // Do not signal audio/video tracks if the user joins muted.
@@ -263,10 +282,13 @@ export function joinConference(options?: Object, ignoreJoiningInProgress = false
 
             const jitsiTracks = localTracks.map((t: any) => t.jitsiTrack);
 
-            APP.conference.startConference(jitsiTracks).catch(logger.error);
+            APP.conference.startConference(jitsiTracks).catch(error => {
+                logger.error(error);
+                dispatch(setJoiningInProgress(false));
+            });
         })
         .catch(() => {
-            // There is nothing to do here. This is handled and dispatched in base/connection/actions.
+            dispatch(setJoiningInProgress(false));
         });
     };
 }
@@ -285,6 +307,17 @@ export function setJoiningInProgress(value: boolean) {
     };
 }
 
+/**
+ * Resets prejoin device configuration state when media acquisition starts.
+ *
+ * @returns {Object}
+ */
+export function resetPrejoinDeviceConfiguration() {
+    return {
+        type: RESET_PREJOIN_DEVICE_CONFIGURATION
+    };
+}
+
 
 /**
  * Joins the conference without audio.
@@ -297,6 +330,10 @@ export function joinConferenceWithoutAudio() {
         const { joiningInProgress } = state['features/prejoin'];
 
         if (joiningInProgress) {
+            return;
+        }
+
+        if (!isPrejoinDevicesReady(state)) {
             return;
         }
 

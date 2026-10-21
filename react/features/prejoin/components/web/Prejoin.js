@@ -48,6 +48,7 @@ import {
     isDisplayNameRequired,
     isJoinByPhoneButtonVisible,
     isJoinByPhoneDialogVisible,
+    isPrejoinDevicesReady,
     isPrejoinDisplayNameVisible
 } from '../../functions';
 import { hasDisplayName } from '../../utils';
@@ -270,6 +271,7 @@ const Flex = styled.div`
 const Prejoin = ({
     authUser,
     deviceStatusVisible,
+    devicesReady,
     hasJoinByPhoneButton,
     isDisplayNameVisible,
     joinConference,
@@ -385,6 +387,10 @@ const Prejoin = ({
      * @returns {void}
      */
     const onJoinButtonClick = () => {
+        if (!devicesReady) {
+            return;
+        }
+
         if (showErrorOnJoin) {
             setShowErrorOnField('prejoin.errorMissingName');
 
@@ -478,10 +484,12 @@ const Prejoin = ({
      */
     const onJoinConferenceWithoutAudioKeyPress = (e) => {
         if (joinConferenceWithoutAudio
+            && devicesReady
+            && !joiningInProgress
             && (e.key === ' '
                 || e.key === 'Enter')) {
             e.preventDefault();
-            checkAndJoinConference(false);
+            checkAndJoinConference(true);
         }
     };
 
@@ -530,6 +538,10 @@ const Prejoin = ({
     };
 
     const checkAndJoinConference = (withoutAudio) => {
+        if (!devicesReady || joiningInProgress) {
+            return;
+        }
+
         if (!roomInfo?._id) {
             if (withoutAudio) {
                 joinConferenceWithoutAudio({ password: inputPassword });
@@ -600,6 +612,9 @@ const Prejoin = ({
         extraButtonsToRender = extraButtonsToRender.filter((btn: any) => btn.key !== 'by-phone');
     }
     const hasExtraJoinButtons = Boolean(extraButtonsToRender.length);
+    const isJoinDisabled = joiningInProgress
+        || !devicesReady
+        || (showUnsafeRoomWarning && !unsafeRoomConsent);
 
     return (
         <PreMeetingScreen
@@ -673,7 +688,7 @@ const Prejoin = ({
                         content = { hasExtraJoinButtons && <div className = { classes.dropdownButtons }>
                             {extraButtonsToRender.map(({ key, ...rest }) => (
                                 <Button
-                                    disabled = { joiningInProgress }
+                                    disabled = { isJoinDisabled }
                                     fullWidth = { true }
                                     key = { key }
                                     type = { BUTTON_TYPES.SECONDARY }
@@ -689,8 +704,7 @@ const Prejoin = ({
                             ariaDropDownLabel = { t('prejoin.joinWithoutAudio') }
                             ariaLabel = { t('prejoin.joinMeeting') }
                             ariaPressed = { showJoinByPhoneButtons }
-                            disabled = { joiningInProgress
-                                || (showUnsafeRoomWarning && !unsafeRoomConsent) }
+                            disabled = { isJoinDisabled }
                             hasOptions = { hasExtraJoinButtons }
                             onClick = { onJoinButtonClick }
                             onKeyPress = { onJoinKeyPress }
@@ -733,6 +747,7 @@ function mapStateToProps(state): Object {
 
     return {
         authUser: state['features/base/jwt'].user ?? {},
+        devicesReady: isPrejoinDevicesReady(state),
         deviceStatusVisible: isDeviceStatusVisible(state),
         hasJoinByPhoneButton: isJoinByPhoneButtonVisible(state),
         isDisplayNameVisible: isPrejoinDisplayNameVisible(state),

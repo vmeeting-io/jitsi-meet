@@ -13,6 +13,7 @@ import {
 import { getCameraFacingMode } from './functions.any';
 import loadEffects from './loadEffects';
 import logger from './logger';
+import { resetPrejoinDeviceConfiguration } from '../../prejoin/actions.web';
 
 export * from './functions.any';
 
@@ -41,6 +42,7 @@ export function createLocalTracksF(options = {}, store) {
         desktopSharingSourceDevice,
         desktopSharingSources,
         firePermissionPromptIsShownEvent,
+        skipEffects,
         timeout
     } = options;
 
@@ -63,9 +65,12 @@ export function createLocalTracksF(options = {}, store) {
         resolution
     } = state['features/base/config'];
     const constraints = options.constraints ?? state['features/base/config'].constraints;
+    const effectsPromise = skipEffects
+        ? Promise.resolve([])
+        : loadEffects(store);
 
     return (
-        loadEffects(store).then((effectsArray) => {
+        effectsPromise.then((effectsArray) => {
             // Filter any undefined values returned by Promise.resolve().
             const effects = effectsArray.filter(effect => Boolean(effect));
 
@@ -93,6 +98,139 @@ export function createLocalTracksF(options = {}, store) {
                 return Promise.reject(err);
             });
         }));
+}
+
+/**
+ * Creates initial audio/video tracks for prejoin.
+ * On desktop, audio and video are requested in parallel because combined
+ * getUserMedia is slow on some built-in device stacks (e.g. Windows ultrabooks).
+ *
+ * @param {Object} options - Track creation options.
+ * @param {boolean} options.requestedAudio - Whether audio is requested.
+ * @param {boolean} options.requestedVideo - Whether video is requested.
+ * @param {number} options.timeout - GUM timeout in ms.
+ * @param {boolean} [options.firePermissionPromptIsShownEvent] - Whether to fire the permission prompt event.
+ * @param {boolean} [options.skipEffects] - Whether to skip loading stream effects before GUM.
+ * @param {Object} store - Redux store.
+ * @param {Object} errors - Mutable errors object to populate on failure.
+ * @returns {Promise<Array>}
+ */
+export function createInitialLocalTracksF(
+        {
+            requestedAudio,
+            requestedVideo,
+            timeout,
+            firePermissionPromptIsShownEvent = true,
+            skipEffects = true
+        },
+        store,
+        errors = {}) {
+    const gumOptions = {
+        timeout,
+        firePermissionPromptIsShownEvent,
+        skipEffects
+    };
+
+    const createSeparateTracks = () => {
+        const gUMPromises = [];
+
+        if (requestedAudio) {
+            gUMPromises.push(createLocalTracksF({
+                ...gumOptions,
+                devices: [ MEDIA_TYPE.AUDIO ]
+            }, store));
+        }
+
+        if (requestedVideo) {
+            gUMPromises.push(createLocalTracksF({
+                ...gumOptions,
+                devices: [ MEDIA_TYPE.VIDEO ]
+            }, store));
+        }
+
+        return Promise.allSettled(gUMPromises).then(results => {
+            const tracks = [];
+            let errorMsg;
+
+            results.forEach((result, idx) => {
+                if (result.status === 'fulfilled') {
+                    tracks.push(...result.value);
+                } else {
+                    errorMsg = result.reason;
+                    const isAudio = requestedAudio && (!requestedVideo || idx === 0);
+
+                    logger.error(`${isAudio ? 'Audio' : 'Video'} track creation failed with error ${errorMsg}`);
+                    if (isAudio) {
+                        errors.audioOnlyError = errorMsg;
+                    } else {
+                        errors.videoOnlyError = errorMsg;
+                    }
+                }
+            });
+
+            if (errors.audioOnlyError && errors.videoOnlyError) {
+                errors.audioAndVideoError = errorMsg;
+            }
+
+            return tracks;
+        });
+    };
+
+    if (requestedAudio && requestedVideo && !browser.isMobileDevice()) {
+        return createSeparateTracks();
+    }
+
+    const devices = [];
+
+    if (requestedAudio) {
+        devices.push(MEDIA_TYPE.AUDIO);
+    }
+    if (requestedVideo) {
+        devices.push(MEDIA_TYPE.VIDEO);
+    }
+
+    return createLocalTracksF({
+        ...gumOptions,
+        devices
+    }).catch(async error => {
+        if (error.name === JitsiTrackErrors.TIMEOUT && !browser.isElectron()) {
+            errors.audioAndVideoError = error;
+
+            return [];
+        }
+
+        return createSeparateTracks();
+    });
+}
+
+/**
+ * Applies stream effects to local tracks after they have been created.
+ * Used to avoid blocking initial getUserMedia on effect model loading.
+ *
+ * @param {Array} tracks - The local Jitsi tracks.
+ * @param {Object} store - Redux store.
+ * @returns {Promise<void>}
+ */
+export async function applyDeferredStreamEffects(tracks, store) {
+    const effects = (await loadEffects(store)).filter(effect => Boolean(effect));
+
+    if (!effects.length) {
+        return;
+    }
+
+    await Promise.all(tracks.map(async track => {
+        const effect = effects.find(e => e.isEnabled(track));
+
+        if (!effect) {
+            return;
+        }
+
+        try {
+            await track.setEffect(effect);
+        } catch (error) {
+            logger.error('Failed to apply deferred stream effect', error);
+        }
+    }));
 }
 
 /**
@@ -132,66 +270,16 @@ export function createPrejoinTracks() {
     let tryCreateLocalTracks = Promise.resolve([]);
     const { dispatch } = APP.store;
 
-    dispatch(gumPending(initialDevices, IGUMPendingState.PENDING_UNMUTE));
-
     if (requestedAudio || requestedVideo) {
-        tryCreateLocalTracks = createLocalTracksF({
-            devices: initialDevices,
+        dispatch(resetPrejoinDeviceConfiguration());
+        dispatch(gumPending(initialDevices, IGUMPendingState.PENDING_UNMUTE));
+        tryCreateLocalTracks = createInitialLocalTracksF({
+            requestedAudio,
+            requestedVideo,
             firePermissionPromptIsShownEvent: true,
-            timeout
-        }, APP.store)
-        .catch(async (err) => {
-            if (err.name === JitsiTrackErrors.TIMEOUT && !browser.isElectron()) {
-                errors.audioAndVideoError = err;
-
-                return [];
-            }
-
-            // Retry with separate gUM calls.
-            const gUMPromises = [];
-            const tracks = [];
-
-            if (requestedAudio) {
-                gUMPromises.push(createLocalTracksF({
-                    devices: [ MEDIA_TYPE.AUDIO ],
-                    firePermissionPromptIsShownEvent: true,
-                    timeout
-                }));
-            }
-
-            if (requestedVideo) {
-                gUMPromises.push(createLocalTracksF({
-                    devices: [ MEDIA_TYPE.VIDEO ],
-                    firePermissionPromptIsShownEvent: true,
-                    timeout
-                }));
-            }
-
-            const results = await Promise.allSettled(gUMPromises);
-            let errorMsg;
-
-            results.forEach((result, idx) => {
-                if (result.status === 'fulfilled') {
-                    tracks.push(result.value[0]);
-                } else {
-                    errorMsg = result.reason;
-                    const isAudio = idx === 0;
-
-                    logger.error(`${isAudio ? 'Audio' : 'Video'} track creation failed with error ${errorMsg}`);
-                    if (isAudio) {
-                        errors.audioOnlyError = errorMsg;
-                    } else {
-                        errors.videoOnlyError = errorMsg;
-                    }
-                }
-            });
-
-            if (errors.audioOnlyError && errors.videoOnlyError) {
-                errors.audioAndVideoError = errorMsg;
-            }
-
-            return tracks;
-        })
+            timeout,
+            skipEffects: true
+        }, APP.store, errors)
         .finally(() => {
             dispatch(gumPending(initialDevices, IGUMPendingState.NONE));
         });

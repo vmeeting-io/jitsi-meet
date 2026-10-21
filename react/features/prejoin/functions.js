@@ -2,6 +2,7 @@
 
 import { getRoomName } from '../base/conference/functions';
 import { getDialOutStatusUrl, getDialOutUrl } from '../base/config/functions.any';
+import { IGUMPendingState } from '../base/media/types';
 import {
     MEETING_NAME_ENABLED,
     UNSAFE_ROOM_WARNING
@@ -81,6 +82,41 @@ export function getDeviceStatusText(state: Object): string {
  */
 export function getDeviceStatusType(state: Object): string {
     return state['features/prejoin']?.deviceStatusType;
+}
+
+/**
+ * Returns true when prejoin media devices are ready for joining.
+ *
+ * @param {Object} state - The state of the app.
+ * @returns {boolean}
+ */
+export function isPrejoinDevicesReady(state: Object): boolean {
+    const {
+        deviceStatusText,
+        prejoinDeviceSetupInProgress,
+        prejoinInitialized
+    } = state['features/prejoin'] ?? {};
+    const { audio, video } = state['features/base/media'];
+
+    // Only initPrejoin sets this to false; undefined/true means setup is still running.
+    if (prejoinDeviceSetupInProgress !== false) {
+        return false;
+    }
+
+    if (!prejoinInitialized) {
+        return false;
+    }
+
+    if (deviceStatusText === 'prejoin.configuringDevices') {
+        return false;
+    }
+
+    if (audio.gumPending === IGUMPendingState.PENDING_UNMUTE
+        || video.gumPending === IGUMPendingState.PENDING_UNMUTE) {
+        return false;
+    }
+
+    return true;
 }
 
 /**

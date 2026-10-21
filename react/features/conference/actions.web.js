@@ -3,6 +3,8 @@
 import { configureInitialDevices, getAvailableDevices } from '../base/devices/actions.web';
 import { openDialog } from '../base/dialog/actions';
 import { getBackendSafeRoomName } from '../base/util/uri';
+import { resetPrejoinDeviceConfiguration } from '../prejoin/actions.web';
+import { isPrejoinPageVisible } from '../prejoin/functions';
 
 import { DISMISS_CALENDAR_NOTIFICATION } from './actionTypes';
 import LeaveReasonDialog from './components/web/LeaveReasonDialog.web';
@@ -54,7 +56,12 @@ export function setupInitialDevices() {
  */
 export function init() {
     return (dispatch: Function, getState: Function) => {
-        const room = getBackendSafeRoomName(getState()['features/base/conference'].room);
+        const state = getState();
+        const room = getBackendSafeRoomName(state['features/base/conference'].room);
+
+        if (isPrejoinPageVisible(state)) {
+            dispatch(resetPrejoinDeviceConfiguration());
+        }
 
         // XXX For web based version we use conference initialization logic
         // from the old app (at the moment of writing).

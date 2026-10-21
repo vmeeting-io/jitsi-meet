@@ -221,9 +221,17 @@ export function appNavigate(uri: ?string) {
                 // 인증이 완료된 후에 다시 현재 URL로 이동하기 위해.
                 options.next = pathname;
 
-                // partnerCode가 없는 경우 site_id와 동일한 값을 사용한다.
+                // URL → JWT partner → site.partner.code → site_id
                 if (!partnerCode) {
-                    partnerCode = partner;
+                    partnerCode = partner
+                        || site?.partner?.code
+                        || site?.site_id
+                        || matched.groups.site_id;
+                }
+
+                if (!partnerCode) {
+                    console.error('SSO complete URL skipped: partnerCode is empty');
+                    return;
                 }
 
                 // apiToken이 없으면 서버에 저장된 토큰을 이용한다.

@@ -137,6 +137,7 @@ import {
     trackRemoved
 } from './react/features/base/tracks/actions';
 import {
+    createInitialLocalTracksF,
     createLocalTracksF,
     getLocalJitsiAudioTrack,
     getLocalJitsiVideoTrack,
@@ -166,7 +167,7 @@ import {
 import { isModerationNotificationDisplayed } from './react/features/notifications/functions';
 import { mediaPermissionPromptVisibilityChanged } from './react/features/overlay/actions';
 import { suspendDetected } from './react/features/power-monitor/actions';
-import { initPrejoin } from './react/features/prejoin/actions';
+import { initPrejoin, resetPrejoinDeviceConfiguration } from './react/features/prejoin/actions';
 import { isPrejoinPageVisible } from './react/features/prejoin/functions';
 import { disableReceiver, stopReceiver } from './react/features/remote-control/actions';
 import { endRoomLockRequest } from './react/features/room-lock/actions';
@@ -539,60 +540,15 @@ export default {
                     return [];
                 });
         } else if (requestedAudio || requestedVideo) {
+            APP.store.dispatch(resetPrejoinDeviceConfiguration());
             APP.store.dispatch(gumPending(initialDevices, IGUMPendingState.PENDING_UNMUTE));
-            tryCreateLocalTracks = createLocalTracksF({
-                devices: initialDevices,
+            tryCreateLocalTracks = createInitialLocalTracksF({
+                requestedAudio,
+                requestedVideo,
                 timeout,
-                firePermissionPromptIsShownEvent: true
-            })
-            .catch(async error => {
-                if (error.name === JitsiTrackErrors.TIMEOUT && !browser.isElectron()) {
-                    errors.audioAndVideoError = error;
-
-                    return [];
-                }
-
-                // Retry with separate gUM calls.
-                const gUMPromises = [];
-                const tracks = [];
-
-                if (requestedAudio) {
-                    gUMPromises.push(createLocalTracksF(audioOptions));
-                }
-
-                if (requestedVideo) {
-                    gUMPromises.push(createLocalTracksF({
-                        devices: [ MEDIA_TYPE.VIDEO ],
-                        timeout,
-                        firePermissionPromptIsShownEvent: true
-                    }));
-                }
-
-                const results = await Promise.allSettled(gUMPromises);
-                let errorMsg;
-
-                results.forEach((result, idx) => {
-                    if (result.status === 'fulfilled') {
-                        tracks.push(result.value[0]);
-                    } else {
-                        errorMsg = result.reason;
-                        const isAudio = idx === 0;
-
-                        logger.error(`${isAudio ? 'Audio' : 'Video'} track creation failed with error ${errorMsg}`);
-                        if (isAudio) {
-                            errors.audioOnlyError = errorMsg;
-                        } else {
-                            errors.videoOnlyError = errorMsg;
-                        }
-                    }
-                });
-
-                if (errors.audioOnlyError && errors.videoOnlyError) {
-                    errors.audioAndVideoError = errorMsg;
-                }
-
-                return tracks;
-            });
+                firePermissionPromptIsShownEvent: true,
+                skipEffects: true
+            }, APP.store, errors);
         }
 
         // Hide the permissions prompt/overlay as soon as the tracks are created. Don't wait for the connection to
@@ -719,14 +675,18 @@ export default {
 
         this.roomName = roomName;
 
-        try {
-            // Initialize the device list first. This way, when creating tracks based on preferred devices, loose label
-            // matching can be done in cases where the exact ID match is no longer available, such as -
-            // 1. When the camera device has switched USB ports.
-            // 2. When in startSilent mode we want to start with audio muted
-            await this._initDeviceList();
-        } catch (error) {
-            logger.warn('initial device list initialization failed', error);
+        const prejoinVisible = isPrejoinPageVisible(state);
+
+        if (!prejoinVisible) {
+            try {
+                // Initialize the device list first. This way, when creating tracks based on preferred devices, loose label
+                // matching can be done in cases where the exact ID match is no longer available, such as -
+                // 1. When the camera device has switched USB ports.
+                // 2. When in startSilent mode we want to start with audio muted
+                await this._initDeviceList();
+            } catch (error) {
+                logger.warn('initial device list initialization failed', error);
+            }
         }
 
         // Filter out the local tracks based on various config options, i.e., when user joins muted or is muted by
@@ -751,19 +711,26 @@ export default {
             return localTracks;
         };
 
-        if (isPrejoinPageVisible(state)) {
+        if (prejoinVisible) {
+            const deviceListPromise = this._initDeviceList().catch(error => {
+                logger.warn('initial device list initialization failed', error);
+            });
             const { tryCreateLocalTracks, errors } = this.createInitialLocalTracks(initialOptions);
             const localTracks = await tryCreateLocalTracks;
 
-            // Initialize device list a second time to ensure device labels get populated in case of an initial gUM
-            // acceptance; otherwise they may remain as empty strings.
-            this._initDeviceList(true);
-
-            if (isPrejoinPageVisible(state)) {
+            if (isPrejoinPageVisible(APP.store.getState())) {
                 APP.store.dispatch(gumPending([ MEDIA_TYPE.AUDIO, MEDIA_TYPE.VIDEO ], IGUMPendingState.NONE));
 
-                return APP.store.dispatch(initPrejoin(localTracks, errors));
+                const initResult = APP.store.dispatch(initPrejoin(localTracks, errors));
+
+                // Refresh device labels after the prejoin UI is ready.
+                this._initDeviceList(true);
+                deviceListPromise.catch(() => undefined);
+
+                return initResult;
             }
+
+            await deviceListPromise;
 
             logger.debug('Prejoin screen no longer displayed at the time when tracks were created');
 

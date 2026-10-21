@@ -5,6 +5,8 @@ import ReducerRegistry from '../base/redux/ReducerRegistry';
 
 import {
     PREJOIN_JOINING_IN_PROGRESS,
+    PREJOIN_INITIALIZED,
+    RESET_PREJOIN_DEVICE_CONFIGURATION,
     SET_DEVICE_STATUS,
     SET_DIALOUT_COUNTRY,
     SET_DIALOUT_NUMBER,
@@ -32,6 +34,8 @@ const DEFAULT_STATE = {
     showPrejoin: true,
     skipPrejoinOnReload: false,
     showJoinByPhoneDialog: false,
+    prejoinInitialized: false,
+    prejoinDeviceSetupInProgress: true,
     skipPrejoin: Boolean(leavingTimestamp) && (Number(leavingTimestamp) + 3000) > Date.now(),
 };
 
@@ -59,6 +63,24 @@ ReducerRegistry.register(
                 ...state,
                 joiningInProgress: action.value
             };
+        case PREJOIN_INITIALIZED:
+            return {
+                ...state,
+                prejoinInitialized: true,
+                prejoinDeviceSetupInProgress: false
+            };
+
+        case RESET_PREJOIN_DEVICE_CONFIGURATION:
+            return {
+                ...state,
+                deviceStatusText: 'prejoin.configuringDevices',
+                deviceStatusType: 'ok',
+                prejoinInitialized: false,
+                prejoinDeviceSetupInProgress: true,
+                joiningInProgress: false,
+                rawError: ''
+            };
+
         case SET_SKIP_PREJOIN_RELOAD: {
             return {
                 ...state,

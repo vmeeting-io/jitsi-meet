@@ -10,6 +10,7 @@ import {
     TRACK_NO_DATA_FROM_SOURCE
 } from '../base/tracks/actionTypes';
 
+import { PREJOIN_INITIALIZED, RESET_PREJOIN_DEVICE_CONFIGURATION } from './actionTypes';
 import {
     setDeviceStatusOk,
     setDeviceStatusWarning,
@@ -63,6 +64,18 @@ MiddlewareRegistry.register(store => next => async action => {
             } else if (deviceStatusType === 'ok') {
                 store.dispatch(setDeviceStatusWarning('prejoin.audioDeviceProblem'));
             }
+        }
+        break;
+    }
+    case PREJOIN_INITIALIZED: {
+        if (isPrejoinPageVisible(store.getState())) {
+            store.dispatch(setJoiningInProgress(false));
+        }
+        break;
+    }
+    case RESET_PREJOIN_DEVICE_CONFIGURATION: {
+        if (isPrejoinPageVisible(store.getState())) {
+            store.dispatch(setJoiningInProgress(false));
         }
         break;
     }

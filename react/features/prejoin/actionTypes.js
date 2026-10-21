@@ -10,6 +10,11 @@ export const PREJOIN_JOINING_IN_PROGRESS = 'PREJOIN_JOINING_IN_PROGRESS';
 export const PREJOIN_INITIALIZED = 'PREJOIN_INITIALIZED';
 
 /**
+ * Action type to signal that prejoin device configuration has started.
+ */
+export const RESET_PREJOIN_DEVICE_CONFIGURATION = 'RESET_PREJOIN_DEVICE_CONFIGURATION';
+
+/**
  * Action type to set the status of the device.
  */
 export const SET_DEVICE_STATUS = 'SET_DEVICE_STATUS';

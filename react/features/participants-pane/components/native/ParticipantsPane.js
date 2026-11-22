@@ -22,6 +22,7 @@ import {
     getCurrentRoomId,
     isInBreakoutRoom
 } from '../../../breakout-rooms';
+import { isBreakoutRoomsAllowed } from '../../../breakout-rooms/functions';
 import MuteEveryoneDialog
     from '../../../video-menu/components/native/MuteEveryoneDialog';
 
@@ -45,8 +46,8 @@ const ParticipantsPane = () => {
         [ dispatch ]);
     const { t } = useTranslation();
 
-    const { hideAddRoomButton } = useSelector(state => state['features/base/config']);
     const { conference } = useSelector(state => state['features/base/conference']);
+    const showAddRoomButton = useSelector(isBreakoutRoomsAllowed);
 
     // $FlowExpectedError
     const _isBreakoutRoomsSupported = conference?.getBreakoutRooms()?.isSupported();
@@ -76,8 +77,7 @@ const ParticipantsPane = () => {
                         key = { room.id }
                         room = { room }
                         searchString = { searchString } />))}
-                {_isBreakoutRoomsSupported && !hideAddRoomButton && isLocalModerator
-                    && <AddBreakoutRoomButton />}
+                {showAddRoomButton && <AddBreakoutRoomButton />}
             </ScrollView>
             {
                 isLocalModerator

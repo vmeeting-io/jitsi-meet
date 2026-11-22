@@ -13,7 +13,7 @@ import Button from '../../../base/ui/components/web/Button';
 import ClickableIcon from '../../../base/ui/components/web/ClickableIcon';
 import { BUTTON_TYPES } from '../../../base/ui/constants.web';
 import { findAncestorByClass } from '../../../base/ui/functions.web';
-import { isAddBreakoutRoomButtonVisible } from '../../../breakout-rooms/functions';
+import { isBreakoutRoomsAllowed } from '../../../breakout-rooms/functions';
 import MuteEveryoneDialog from '../../../video-menu/components/web/MuteEveryoneDialog';
 import { close } from '../../actions.web';
 import {
@@ -119,7 +119,7 @@ const ParticipantsPane = () => {
     const paneOpen = useSelector(getParticipantsPaneOpen);
     const isBreakoutRoomsSupported = useSelector((state) => state['features/base/conference'])
         .conference?.getBreakoutRooms()?.isSupported();
-    const showAddRoomButton = useSelector(isAddBreakoutRoomButtonVisible);
+    const showAddRoomButton = useSelector(isBreakoutRoomsAllowed);
     const showFooter = useSelector(isLocalParticipantModerator);
     const showMuteAllButton = useSelector(isMuteAllVisible);
     const showMoreActionsButton = useSelector(isMoreActionsVisible);

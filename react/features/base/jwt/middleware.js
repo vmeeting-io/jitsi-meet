@@ -159,6 +159,7 @@ function _setJWT(store, next, action) {
                     action.tenant = context.tenant || sub || undefined;
                     action.siteName = context.siteName;
                     action.partner = context.partner;
+                    action.use_close_window = Boolean(context.use_close_window);
                     action.user = user;
 
                     const newUser = user ? { ...user } : {};

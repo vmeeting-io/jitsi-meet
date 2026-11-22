@@ -331,6 +331,17 @@ export function maybeRedirectToWelcomePage(options: Object = {}) {
         const {
             enableClosePage
         } = getState()['features/base/config'];
+        const { use_close_window } = getState()['features/base/jwt'] || {};
+
+        // Partner/site setting: close the meeting window when leave succeeds.
+        // Only works for windows opened via window.open(); otherwise fall through.
+        if (use_close_window) {
+            try {
+                window.close();
+            } catch (e) {
+                // ignore
+            }
+        }
 
         // if close page is enabled redirect to it, without further action
         if (enableClosePage) {

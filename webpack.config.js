@@ -79,33 +79,53 @@ function getBundleAnalyzerPlugin(analyzeBundle, name) {
  * @returns {string|undefined} If the request is to be served by the proxy
  * target, undefined; otherwise, the path to the local file to be served.
  */
+// These are emitted by webpack-dev-server as "<name>.js". index.html requests
+// the "<name>.min.js" names produced by `make all`. If that file is left on
+// disk (the image copies it into /web/jitsi-meet/libs), the dev server would
+// serve the stale build and source edits would not reach the browser.
+const LIVE_WEBPACK_BUNDLES = new Set([
+    'app.bundle.min.js',
+    'alwaysontop.min.js',
+    'analytics-ga.min.js',
+    'close3.min.js',
+    'external_api.min.js',
+    'face-landmarks-worker.min.js',
+    'noise-suppressor-worklet.min.js',
+    'screenshot-capture-worker.min.js'
+]);
+
 function devServerProxyBypass({ path }) {
+    const queryIndex = path.indexOf('?');
+    const pathname = queryIndex === -1 ? path : path.slice(0, queryIndex);
+
     // Tenant rooms request /{tenant}/css/... — serve the unprefixed local file.
-    const tenantStatic = path.match(
+    const tenantStatic = pathname.match(
         /^\/[^/]+\/((?:css|doc|fonts|images|lang|sounds|static|libs|connection_optimization|\.well-known)\/.*)$/
     );
-    if (tenantStatic) {
-        path = `/${tenantStatic[1]}`;
-    }
+    const localPath = tenantStatic ? `/${tenantStatic[1]}` : pathname;
 
-    if (path.startsWith('/css/')
-        || path.startsWith('/doc/')
-        || path.startsWith('/fonts/')
-        || path.startsWith('/images/')
-        || path.startsWith('/lang/')
-        || path.startsWith('/sounds/')
-        || path.startsWith('/static/')
-        || path.endsWith('.wasm')
+    if (localPath.startsWith('/css/')
+        || localPath.startsWith('/doc/')
+        || localPath.startsWith('/fonts/')
+        || localPath.startsWith('/images/')
+        || localPath.startsWith('/lang/')
+        || localPath.startsWith('/sounds/')
+        || localPath.startsWith('/static/')
+        || localPath.endsWith('.wasm')
     ) {
-        return path;
+        return localPath;
     }
 
-    if (path.startsWith('/libs/')) {
-        if (path.endsWith('.min.js') && !fs.existsSync(join(process.cwd(), path))) {
-            return path.replace('.min.js', '.js');
+    if (localPath.startsWith('/libs/')) {
+        if (localPath.endsWith('.min.js')) {
+            const base = localPath.slice(localPath.lastIndexOf('/') + 1);
+
+            if (LIVE_WEBPACK_BUNDLES.has(base) || !fs.existsSync(join(process.cwd(), localPath))) {
+                return localPath.replace(/\.min\.js$/, '.js');
+            }
         }
 
-        return path;
+        return localPath;
     }
 }
 

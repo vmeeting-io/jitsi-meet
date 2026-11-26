@@ -332,6 +332,10 @@ export function maybeRedirectToWelcomePage(options: Object = {}) {
             enableClosePage
         } = getState()['features/base/config'];
         const { use_close_window } = getState()['features/base/jwt'] || {};
+        const site = getState()['features/base/conference']?.site || {};
+        // Site close_page overrides the global enableClosePage.
+        // '': follow global, off: welcome flow, simple: close.html, thanks: close2.html
+        const closePage = site.close_page || '';
 
         // Partner/site setting: close the meeting window when leave succeeds.
         // Only works for windows opened via window.open(); otherwise fall through.
@@ -343,8 +347,23 @@ export function maybeRedirectToWelcomePage(options: Object = {}) {
             }
         }
 
-        // if close page is enabled redirect to it, without further action
-        if (enableClosePage) {
+        let path = '';
+
+        if (closePage === 'simple') {
+            path = 'close.html';
+        } else if (closePage === 'thanks') {
+            path = 'close2.html';
+        } else if (closePage !== 'off' && enableClosePage) {
+            path = 'close.html';
+            if (interfaceConfig.SHOW_PROMOTIONAL_CLOSE_PAGE) {
+                path = 'close3.html';
+            } else if (!options.feedbackSubmitted) {
+                path = 'close2.html';
+            }
+        }
+
+        // if a close page is selected, redirect to it without further action
+        if (path) {
             if (isVpaasMeeting(getState())) {
                 const isOpenedInIframe = inIframe();
 
@@ -367,15 +386,8 @@ export function maybeRedirectToWelcomePage(options: Object = {}) {
             window.sessionStorage.setItem('guest', (!jwt).toString());
             window.sessionStorage.setItem('jwt', jwt ?? '');
 
-            let path = 'close.html';
-
-            if (interfaceConfig.SHOW_PROMOTIONAL_CLOSE_PAGE) {
-                if (Number(API_ID) === API_ID) {
-                    hashParam = `#jitsi_meet_external_api_id=${API_ID}`;
-                }
-                path = 'close3.html';
-            } else if (!options.feedbackSubmitted) {
-                path = 'close2.html';
+            if (path === 'close3.html' && Number(API_ID) === API_ID) {
+                hashParam = `#jitsi_meet_external_api_id=${API_ID}`;
             }
 
             dispatch(redirectToStaticPage(`static/${path}`, hashParam));

@@ -3,12 +3,10 @@ import qs from 'query-string';
 
 import { API_ROOT } from './constants';
 
-const apiToken = window._env_.VMEETING_API_TOKEN;
-
 export default class BaseAPI {
   constructor(token) {
     this._config = {
-      headers: { Authorization: `Bearer ${token || apiToken}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     }
     this._path = '';
     this._route = '';

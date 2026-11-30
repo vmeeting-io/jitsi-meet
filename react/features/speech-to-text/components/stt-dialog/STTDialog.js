@@ -76,6 +76,7 @@ function STTDialog({
     _roomInfo,
     _apiBase,
     _shouldRetry,
+    _authToken,
     t,
     dispatch
 }: Props) {
@@ -91,7 +92,7 @@ function STTDialog({
         const targetValue = !enabled;
         setEnabled(targetValue);
         const reqConfig = {
-            headers: { Authorization: `Bearer ${window._env_.VMEETING_API_TOKEN}` }
+            headers: _authToken ? { Authorization: `Bearer ${_authToken}` } : {}
         };
         axios.patch(`${_apiBase}/conferences/${_roomInfo._id}`, {
             stt_enabled: targetValue
@@ -311,6 +312,7 @@ function mapStateToProps(state) {
         _subtitleVisible: _subtitleVisible,
         _roomInfo: state['features/base/conference']?.roomInfo,
         _apiBase: getAuthUrl(state),
+        _authToken: state['features/base/jwt']?.jwt,
         _shouldRetry: shouldRetry
     };
 }

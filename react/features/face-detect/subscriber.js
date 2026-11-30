@@ -24,8 +24,9 @@ const _sendCommand = function (newSelectedValue, store) {
         return;
     }
 
+    const jwt = state['features/base/jwt']?.jwt;
     const reqConfig = {
-        headers: { Authorization: `Bearer ${window._env_.VMEETING_API_TOKEN}`}
+        headers: jwt ? { Authorization: `Bearer ${jwt}` } : {}
     };
     const apiBase = getAuthUrl(state);
     const { roomInfo: room } = state['features/base/conference'];

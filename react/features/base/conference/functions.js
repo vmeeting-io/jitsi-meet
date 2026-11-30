@@ -640,8 +640,10 @@ export function getRoomInfo(store) {
 
         // update conference database information to set 
         // 1. timerEndTime: End time of timerclock.
-        config:{
-            headers: { Authorization: `Bearer ${window._env_.VMEETING_API_TOKEN}`}
+        config: {
+            headers: store.getState()['features/base/jwt']?.jwt
+                ? { Authorization: `Bearer ${store.getState()['features/base/jwt'].jwt}` }
+                : {}
         },
         apiBaseUrl : `${store.getState()['features/base/connection'].locationURL.origin}${window._env_.VMEETING_API_BASE}`,
     };

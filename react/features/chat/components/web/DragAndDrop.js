@@ -8,8 +8,9 @@ const useStyles = makeStyles()(theme => {
             position: 'absolute',
             flexDirection: 'column',
             top: 110,
+            right: 0,
             bottom: 0,
-            flex: 1
+            left: 0
         }
     };
 });

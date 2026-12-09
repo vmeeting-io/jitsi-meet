@@ -82,9 +82,24 @@
 
 #chat-input {
     border: 1px solid $chatInputSeparatorColor;
+    box-sizing: border-box;
     display: flex;
     padding: 4px;
     border-radius: 3px;
+    width: 100%;
+
+    // The textarea's min-content width is the whole row on a phone, so flex
+    // shrinks the attach button (its only content is an SVG) down to 0.
+    .file-upload-wrapper,
+    .smiley-input,
+    .send-button {
+        flex: 0 0 auto;
+    }
+
+    .chat-input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
 
     &:focus-within {
         border: 1px solid #619CF4;
@@ -170,6 +185,7 @@
     resize: none;
     scrollbar-width: none;
     width: 100%;
+    min-width: 0;
     word-break: break-word;
     background: transparent;
 
@@ -217,6 +233,11 @@
     }
 
     .chatmessage .usermessage {
+        font-size: 16px;
+    }
+
+    // #usermsg is 14px. iOS Safari zooms inputs under 16px, so the field no longer matches the screen.
+    #usermsg {
         font-size: 16px;
     }
 }

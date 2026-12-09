@@ -11,12 +11,15 @@ import AbstractPollCreate from '../AbstractPollCreate';
 const useStyles = makeStyles()(theme => {
     return {
         container: {
-            height: 'calc(100% - 110px)',
-            position: 'relative'
+            display: 'flex',
+            flex: '1 1 auto',
+            flexDirection: 'column',
+            minHeight: 0
         },
         createContainer: {
             padding: '0 24px',
-            height: 'calc(100% - 88px)',
+            flex: '1 1 auto',
+            minHeight: 0,
             overflowY: 'auto'
         },
         header: {
@@ -47,13 +50,12 @@ const useStyles = makeStyles()(theme => {
             display: 'flex'
         },
         footer: {
-            position: 'absolute',
-            bottom: 0,
+            boxSizing: 'border-box',
             display: 'flex',
+            flexShrink: 0,
             justifyContent: 'flex-end',
-            padding: '24px',
-            width: '100%',
-            boxSizing: 'border-box'
+            padding: '16px 24px',
+            paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))'
         },
         buttonMargin: {
             marginRight: theme.spacing(3)

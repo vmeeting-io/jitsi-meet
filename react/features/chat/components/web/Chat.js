@@ -96,8 +96,14 @@ const useStyles = makeStyles()(theme => {
         },
 
         pollsPanel: {
-            // extract header + tabs height
-            flexGrow: 1
+            // Fill the space under the header and tabs. minHeight 0 keeps a
+            // height:100% child from growing past the phone viewport and
+            // pushing the create button below the clipped area.
+            display: 'flex',
+            flex: '1 1 auto',
+            flexDirection: 'column',
+            minHeight: 0,
+            overflow: 'hidden'
         },
 
         sttPanel: {

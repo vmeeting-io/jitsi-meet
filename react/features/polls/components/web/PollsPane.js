@@ -11,19 +11,21 @@ import PollsList from './PollsList';
 const useStyles = makeStyles()(() => {
     return {
         container: {
-            height: '100%',
-            position: 'relative'
+            display: 'flex',
+            flex: '1 1 auto',
+            flexDirection: 'column',
+            minHeight: 0
         },
         listContainer: {
-            height: 'calc(100% - 88px)',
+            flex: '1 1 auto',
+            minHeight: 0,
             overflowY: 'auto'
         },
         footer: {
-            position: 'absolute',
-            bottom: 0,
-            padding: '24px',
-            width: '100%',
-            boxSizing: 'border-box'
+            boxSizing: 'border-box',
+            flexShrink: 0,
+            padding: '16px 24px',
+            paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))'
         }
     };
 });

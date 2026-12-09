@@ -5,6 +5,7 @@
 
 import { jitsiLocalStorage } from '@jitsi/js-utils';
 import axios from 'axios';
+import i18next from 'i18next';
 import { has, omit, size } from 'lodash';
 import qs from 'query-string';
 import type { Dispatch } from 'redux';
@@ -385,6 +386,10 @@ export function maybeRedirectToWelcomePage(options: Object = {}) {
             // before navigating to close page
             window.sessionStorage.setItem('guest', (!jwt).toString());
             window.sessionStorage.setItem('jwt', jwt ?? '');
+            // The close page is static and cannot read the meeting i18n state.
+            if (i18next.language) {
+                window.sessionStorage.setItem('language', i18next.language);
+            }
 
             if (path === 'close3.html' && Number(API_ID) === API_ID) {
                 hashParam = `#jitsi_meet_external_api_id=${API_ID}`;

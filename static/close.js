@@ -36,12 +36,17 @@ function currentLanguage() {
     try {
         const params = new URLSearchParams(window.location.search);
 
-        lang = params.get('lang') || window.localStorage.getItem('language') || '';
+        lang = params.get('lang')
+            || window.sessionStorage.getItem('language')
+            || window.localStorage.getItem('language')
+            || (navigator.languages && navigator.languages[0])
+            || navigator.language
+            || '';
     } catch (e) {
         lang = '';
     }
 
-    lang = String(lang).toLowerCase().replace('_', '-');
+    lang = String(lang).trim().replace(/^["']|["']$/g, '').toLowerCase().replace('_', '-');
     if (lang.indexOf('ko') === 0) {
         return 'ko';
     }
@@ -64,17 +69,30 @@ function insertTextMsg(id, msg) {
 /**
  * Sets the hint and thanks messages. Will be executed on load event.
  */
+const HOST_ENDED = {
+    en: 'Conference terminated by host',
+    ko: '호스트가 회의를 종료했습니다'
+};
+
 function onLoad() {
-    const pack = MESSAGES[currentLanguage()] || MESSAGES.en;
+    const language = currentLanguage();
+    const pack = MESSAGES[language] || MESSAGES.en;
     const appName = (interfaceConfig && interfaceConfig.APP_NAME) || '';
     const nodes = document.querySelectorAll('[data-close-message]');
+
+    document.documentElement.lang = language;
 
     for (let i = 0; i < nodes.length; i++) {
         const kind = nodes[i].getAttribute('data-close-message');
         let text = pack[kind] || pack.ended;
+        const customThanks = interfaceConfig && interfaceConfig.THANK_YOU_MESSAGE;
 
-        if (kind === 'thanks' && interfaceConfig && interfaceConfig.THANK_YOU_MESSAGE && currentLanguage() === 'en') {
-            text = interfaceConfig.THANK_YOU_MESSAGE;
+        if (kind === 'thanks' && customThanks) {
+            if (language === 'en') {
+                text = customThanks;
+            } else if (customThanks === HOST_ENDED.en && HOST_ENDED[language]) {
+                text = HOST_ENDED[language];
+            }
         }
         nodes[i].textContent = text.replace('{app}', appName);
     }

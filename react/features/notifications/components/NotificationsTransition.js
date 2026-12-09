@@ -31,9 +31,18 @@ const NotificationsTransition = ({ children }) => {
             const ids = new Map(timeoutIds);
 
             toUnmount.forEach(child => {
+                const uid = child.props.uid;
                 const timeoutId = setTimeout(() => {
-                    timeoutIds.set(child.props.uid, null);
-                    setTimeoutIds(timeoutIds);
+                    setTimeoutIds(prev => {
+                        if (!prev.has(uid)) {
+                            return prev;
+                        }
+                        const next = new Map(prev);
+
+                        next.set(uid, null);
+
+                        return next;
+                    });
                 }, 250);
 
                 ids.set(child.props.uid, timeoutId);

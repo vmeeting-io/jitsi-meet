@@ -38,7 +38,7 @@ const useStyles = makeStyles()(theme => {
     };
 });
 
-const PollsList = () => {
+const PollsList = ({ canCreate = true }) => {
     const { t } = useTranslation();
     const { classes, theme } = useStyles();
 
@@ -73,7 +73,9 @@ const PollsList = () => {
                         className = { classes.emptyIcon }
                         color = { theme.palette.icon03 }
                         src = { IconMessage } />
-                    <span className = { classes.emptyMessage }>{t('polls.results.empty')}</span>
+                    <span className = { classes.emptyMessage }>
+                        {t(canCreate ? 'polls.results.empty' : 'polls.results.emptyNoCreate')}
+                    </span>
                 </div>
                 : listPolls.map((id, index) => (
                     <PollItem

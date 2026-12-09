@@ -35,7 +35,7 @@ const PollsPane = ({ createMode, isModerationEnabled, onCreate, setCreateMode, t
         ? <PollCreate setCreateMode = { setCreateMode } />
         : <div className = { classes.container }>
             <div className = { classes.listContainer } >
-                <PollsList />
+                <PollsList canCreate = { !isModerationEnabled } />
             </div>
             { !isModerationEnabled && (
                 <div className = { classes.footer }>

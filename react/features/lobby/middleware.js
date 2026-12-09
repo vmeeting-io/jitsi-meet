@@ -412,6 +412,11 @@ function _maybeSendLobbyNotification(origin, message, { dispatch, getState }) {
         break;
     }
 
+    // The same lobby event can be delivered twice. A stable id replaces the previous toast.
+    notificationProps.uid = message.event === 'LOBBY-ENABLED'
+        ? 'lobby-notify-enabled'
+        : `lobby-notify-${message.event}-${message.value || message.name || ''}`;
+
     dispatch(
         showNotification(
             notificationProps,

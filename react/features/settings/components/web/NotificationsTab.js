@@ -127,52 +127,44 @@ class NotificationsTab extends AbstractDialogTab {
                         <h2 className = { classes.title }>
                             {t('settings.playSounds')}
                         </h2>
-                        {enableReactions && <Checkbox
-                            checked = { soundsReactions && !disabledSounds.includes('REACTION_SOUND') }
+                        {enableReactions && !disabledSounds.includes('REACTION_SOUND') && <Checkbox
+                            checked = { soundsReactions }
                             className = { classes.checkbox }
-                            disabled = { Boolean(moderatorMutedSoundsReactions
-                                || disabledSounds.includes('REACTION_SOUND')) }
+                            disabled = { Boolean(moderatorMutedSoundsReactions) }
                             label = { t('settings.reactions') }
                             name = 'soundsReactions'
                             onChange = { this._onChange } />
                         }
-                        <Checkbox
-                            checked = { soundsIncomingMessage && !disabledSounds.includes('INCOMING_MSG_SOUND') }
+                        {!disabledSounds.includes('INCOMING_MSG_SOUND') && <Checkbox
+                            checked = { soundsIncomingMessage }
                             className = { classes.checkbox }
-                            disabled = { disabledSounds.includes('INCOMING_MSG_SOUND') }
                             label = { t('settings.incomingMessage') }
                             name = 'soundsIncomingMessage'
-                            onChange = { this._onChange } />
-                        <Checkbox
-                            checked = { soundsParticipantJoined
-                                && !disabledSounds.includes('PARTICIPANT_JOINED_SOUND') }
+                            onChange = { this._onChange } />}
+                        {!disabledSounds.includes('PARTICIPANT_JOINED_SOUND') && <Checkbox
+                            checked = { soundsParticipantJoined }
                             className = { classes.checkbox }
-                            disabled = { disabledSounds.includes('PARTICIPANT_JOINED_SOUND') }
                             label = { t('settings.participantJoined') }
                             name = 'soundsParticipantJoined'
-                            onChange = { this._onChange } />
-                        <Checkbox
-                            checked = { soundsParticipantLeft && !disabledSounds.includes('PARTICIPANT_LEFT_SOUND') }
+                            onChange = { this._onChange } />}
+                        {!disabledSounds.includes('PARTICIPANT_LEFT_SOUND') && <Checkbox
+                            checked = { soundsParticipantLeft }
                             className = { classes.checkbox }
-                            disabled = { disabledSounds.includes('PARTICIPANT_LEFT_SOUND') }
                             label = { t('settings.participantLeft') }
                             name = 'soundsParticipantLeft'
-                            onChange = { this._onChange } />
-                        <Checkbox
-                            checked = { soundsTalkWhileMuted && !disabledSounds.includes('TALK_WHILE_MUTED_SOUND') }
+                            onChange = { this._onChange } />}
+                        {!disabledSounds.includes('TALK_WHILE_MUTED_SOUND') && <Checkbox
+                            checked = { soundsTalkWhileMuted }
                             className = { classes.checkbox }
-                            disabled = { disabledSounds.includes('TALK_WHILE_MUTED_SOUND') }
                             label = { t('settings.talkWhileMuted') }
                             name = 'soundsTalkWhileMuted'
-                            onChange = { this._onChange } />
-                        <Checkbox
-                            checked = { soundsParticipantKnocking
-                                && !disabledSounds.includes('KNOCKING_PARTICIPANT_SOUND') }
+                            onChange = { this._onChange } />}
+                        {!disabledSounds.includes('KNOCKING_PARTICIPANT_SOUND') && <Checkbox
+                            checked = { soundsParticipantKnocking }
                             className = { classes.checkbox }
-                            disabled = { disabledSounds.includes('KNOCKING_PARTICIPANT_SOUND') }
                             label = { t('settings.participantKnocking') }
                             name = 'soundsParticipantKnocking'
-                            onChange = { this._onChange } />
+                            onChange = { this._onChange } />}
                     </div>
                 )}
                 {showNotificationsSettings && (

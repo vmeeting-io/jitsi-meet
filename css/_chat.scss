@@ -239,7 +239,30 @@
     .messagecontent {
         max-width: 100%;
         overflow: hidden;
+
+        a:has(.chatmessage-uploadedImage) {
+            display: inline-block;
+            max-width: 100%;
+            line-height: 0;
+        }
     }
+}
+
+// Phone camera photos are several thousand pixels. Keep them inside the chat bubble.
+.chatmessage-uploadedImage {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 220px);
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.mobile-browser .chatmessage-uploadedImage {
+    max-width: min(70vw, 200px);
+    max-height: 200px;
 }
 
 #smileys {
